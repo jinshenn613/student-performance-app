@@ -1341,7 +1341,7 @@ def render_hover_kpi_strip(items: list[dict], height: int = 152):
     radius = 56.0
     arc_len = math.pi * radius
     col_tracks = " ".join(
-        f"minmax(0, {max(0.84, 0.70 + 0.035 * max(len(str(it['front_value'])), len(str(it['label'])) * 0.25)):.2f}fr)"
+        f"minmax(0, {max(0.84, 0.64 + 0.042 * max(len(str(it['front_value'])), len(str(it['label'])) * 0.30)):.2f}fr)"
         for it in items
     )
     cards_html = []
@@ -1425,10 +1425,10 @@ def render_hover_kpi_strip(items: list[dict], height: int = 152):
         .kpi-glare {{
           position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.18s ease; z-index: 1;
         }}
-        .kpi-label {{ font-size: 12px; font-weight: 700; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; z-index: 3; transform: translateZ(14px); }}
+        .kpi-label {{ font-size: 12.5px; font-weight: 700; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; z-index: 3; transform: translateZ(14px); }}
         .kpi-front {{ position: absolute; left: 13px; right: 13px; top: 44px; opacity: 1; transform: translateZ(18px); transition: opacity 0.2s ease, transform 0.2s ease; z-index: 2; }}
-        .kpi-value {{ font-size: clamp(16px, 2.0vw, 25px); font-weight: 800; color: #0F172A; letter-spacing: -0.02em; line-height: 1.15; white-space: nowrap; }}
-        .kpi-sub {{ font-size: 11px; font-weight: 500; color: #64748B; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+        .kpi-value {{ font-size: 26px; font-weight: 800; color: #0F172A; letter-spacing: -0.025em; line-height: 1.15; white-space: nowrap; font-variant-numeric: tabular-nums; }}
+        .kpi-sub {{ font-size: 11.5px; font-weight: 500; color: #64748B; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
         .kpi-gauge {{
           position: absolute; inset: 26px 8px 4px 8px; display: flex; align-items: center; justify-content: center;
           opacity: 0; visibility: hidden; transform: scale(0.92) translateZ(20px); transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s ease; pointer-events: none; z-index: 2;
@@ -1448,18 +1448,25 @@ def render_hover_kpi_strip(items: list[dict], height: int = 152):
               const frontEl = card.querySelector(".kpi-front");
               const valEl = card.querySelector(".kpi-value");
               if (!frontEl || !valEl) return;
-              valEl.style.fontSize = "";
+              valEl.style.fontSize = "26px";
               const avail = frontEl.clientWidth - 2;
-              if (avail <= 0) return;
-              let fs = parseFloat(window.getComputedStyle(valEl).fontSize) || 24;
-              while (valEl.scrollWidth > avail && fs > 11.5) {{
+              if (avail < 60) return;
+              let fs = 26;
+              while (valEl.scrollWidth > avail && fs > 13) {{
                 fs -= 0.5;
                 valEl.style.fontSize = fs.toFixed(1) + "px";
               }}
             }});
           }}
           fitKpiValues();
+          requestAnimationFrame(fitKpiValues);
+          setTimeout(fitKpiValues, 80);
           window.addEventListener("resize", fitKpiValues);
+          if (typeof ResizeObserver !== "undefined") {{
+            const ro = new ResizeObserver(() => fitKpiValues());
+            const grid = document.querySelector(".kpi-grid");
+            if (grid) ro.observe(grid);
+          }}
           if (document.fonts && document.fonts.ready) {{
             document.fonts.ready.then(fitKpiValues);
           }}
