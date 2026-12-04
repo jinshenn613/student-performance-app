@@ -1733,7 +1733,7 @@ _SIM_3D_HTML = """
       <span class="hud-badge" id="hudTitle">⛏️ Minecraft Student World</span>
       <div class="anim-bar">
         <button type="button" class="cam-btn active" id="btnPlayPause" title="Pause/Resume 3D Animations (Key: P)">▶ Playing</button>
-        <button type="button" class="cam-btn" id="btnSpeed" title="Cycle Animation Speed">⚡ 1.0x</button>
+        <button type="button" class="cam-btn active" id="btnSpeed" title="Character Speed Maintained at 1.0">⚡ 1.0x</button>
         <button type="button" class="cam-btn" id="btnSky" title="Toggle Day / Dusk Sky">☀️ Day</button>
         <button type="button" class="cam-btn" id="camIso">Iso</button>
         <button type="button" class="cam-btn" id="camFollow">Follow</button>
@@ -2265,6 +2265,7 @@ export default function(component) {
     };
   }
   const st = parentElement.__gsState;
+  st.animSpeed = 1.0;
   const vp = parentElement.querySelector("#vp3d");
   const mcMinBar = parentElement.querySelector("#mcMinBar");
   const mcMinStatus = parentElement.querySelector("#mcMinStatus");
@@ -2326,7 +2327,8 @@ export default function(component) {
   vp.classList.toggle("dusk", st.dayMode === "dusk");
   btnPlayPause.textContent = st.animPlaying ? "▶ Playing" : "⏸ Paused";
   btnPlayPause.classList.toggle("active", st.animPlaying);
-  btnSpeed.textContent = "⚡ " + st.animSpeed.toFixed(1) + "x";
+  btnSpeed.textContent = "⚡ 1.0x";
+  btnSpeed.classList.add("active");
   btnSky.textContent = st.dayMode === "day" ? "☀️ Day" : "🌙 Dusk";
   btnSpin.classList.toggle("active", st.autoSpin);
   btnFollow.classList.toggle("active", st.followCam);
@@ -2765,7 +2767,8 @@ export default function(component) {
   }
 
   function stepSimulation() {
-    const sp = st.animSpeed;
+    st.animSpeed = 1.0;
+    const sp = 1.0;
     st.tPhase += 0.032 * sp;
     if (st.autoSpin && !dragging) st.yaw += 0.0045 * sp;
 
@@ -2783,7 +2786,7 @@ export default function(component) {
     if (st.keysHeld["KeyD"] || st.keysHeld["ArrowRight"] || st.keysHeld["pad_right"]) { mvX += cy; mvZ -= sy; }
 
     let isMoving = false;
-    const moveSpeed = 2.4 * sp;
+    const moveSpeed = 1.0;
     if (Math.hypot(mvX, mvZ) > 0.01) {
       st.targetX = null; st.targetZ = null;
       const n = Math.hypot(mvX, mvZ);
@@ -2809,7 +2812,7 @@ export default function(component) {
     }
 
     if (isMoving) {
-      st.walkCycle += 0.24 * sp;
+      st.walkCycle += 0.16;
     } else {
       st.walkCycle *= 0.78;
     }
@@ -3307,10 +3310,8 @@ export default function(component) {
     btnPlayPause.classList.toggle("active", st.animPlaying);
   };
   btnSpeed.onclick = () => {
-    const speeds = [1.0, 2.0, 0.5];
-    const nextIdx = (speeds.indexOf(st.animSpeed) + 1) % speeds.length;
-    st.animSpeed = speeds[nextIdx];
-    btnSpeed.textContent = "⚡ " + st.animSpeed.toFixed(1) + "x";
+    st.animSpeed = 1.0;
+    btnSpeed.textContent = "⚡ 1.0x";
   };
   btnSky.onclick = () => {
     st.dayMode = st.dayMode === "day" ? "dusk" : "day";
