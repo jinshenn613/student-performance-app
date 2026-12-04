@@ -2229,6 +2229,12 @@ export default function(component) {
   const { data, setTriggerValue, parentElement } = component;
   if (!data) return;
 
+  // Cancel any prior rAF loop and window listeners when Streamlit re-renders with updated data
+  if (typeof parentElement.__gsCleanup === "function") {
+    parentElement.__gsCleanup();
+    parentElement.__gsCleanup = null;
+  }
+
   if (!parentElement.__gsState) {
     parentElement.__gsState = {
       yaw: -0.52,
@@ -2262,10 +2268,13 @@ export default function(component) {
       worldClosed: false,
       lastCW: 0,
       lastCH: 0,
+      rafId: null,
+      lastFrameTs: 0,
     };
   }
   const st = parentElement.__gsState;
   st.animSpeed = 1.0;
+  st.lastFrameTs = 0;
   const vp = parentElement.querySelector("#vp3d");
   const mcMinBar = parentElement.querySelector("#mcMinBar");
   const mcMinStatus = parentElement.querySelector("#mcMinStatus");
@@ -2296,7 +2305,7 @@ export default function(component) {
   const ctrlState = parentElement.querySelector("#ctrlState");
 
   let S = data;
-  let rafId = null;
+  let loopAlive = true;
   let dragging = false;
   let lastX = 0, lastY = 0;
   let movedPx = 0;
@@ -2766,9 +2775,9 @@ export default function(component) {
     });
   }
 
-  function stepSimulation() {
+  function stepSimulation(dtScale) {
     st.animSpeed = 1.0;
-    const sp = 1.0;
+    const sp = dtScale;
     st.tPhase += 0.032 * sp;
     if (st.autoSpin && !dragging) st.yaw += 0.0045 * sp;
 
@@ -2786,7 +2795,7 @@ export default function(component) {
     if (st.keysHeld["KeyD"] || st.keysHeld["ArrowRight"] || st.keysHeld["pad_right"]) { mvX += cy; mvZ -= sy; }
 
     let isMoving = false;
-    const moveSpeed = 1.0;
+    const moveSpeed = 1.0 * dtScale;
     if (Math.hypot(mvX, mvZ) > 0.01) {
       st.targetX = null; st.targetZ = null;
       const n = Math.hypot(mvX, mvZ);
@@ -2812,9 +2821,9 @@ export default function(component) {
     }
 
     if (isMoving) {
-      st.walkCycle += 0.16;
+      st.walkCycle += 0.16 * sp;
     } else {
-      st.walkCycle *= 0.78;
+      st.walkCycle *= Math.pow(0.78, sp);
     }
 
     if (st.steveY > 0 || st.steveVy !== 0) {
@@ -2863,8 +2872,12 @@ export default function(component) {
     }
   }
 
-  function drawScene() {
-    if (st.animPlaying) stepSimulation();
+  function drawScene(now) {
+    if (!loopAlive) return;
+    const ts = typeof now === "number" ? now : performance.now();
+    const dtScale = st.lastFrameTs ? Math.min(2.5, Math.max(0.2, (ts - st.lastFrameTs) / 16.6667)) : 1.0;
+    st.lastFrameTs = ts;
+    if (st.animPlaying) stepSimulation(dtScale);
 
     const W = Math.max(vp.clientWidth, 320), H = Math.max(vp.clientHeight, 380);
     if (Math.abs(W - st.lastCW) > 1 || Math.abs(H - st.lastCH) > 1) {
@@ -3104,7 +3117,9 @@ export default function(component) {
       tip.style.display = "none";
     }
 
-    rafId = requestAnimationFrame(drawScene);
+    if (loopAlive) {
+      st.rafId = requestAnimationFrame(drawScene);
+    }
   }
 
   function findHitAt(cxp, cyp) {
@@ -3342,15 +3357,22 @@ export default function(component) {
   window.addEventListener("mousemove", onWinMove);
   window.addEventListener("mouseup", onWinUp);
   window.addEventListener("resize", resizeCanvas);
-  rafId = requestAnimationFrame(drawScene);
+  if (st.rafId) cancelAnimationFrame(st.rafId);
+  st.rafId = requestAnimationFrame(drawScene);
 
-  return () => {
-    if (rafId) cancelAnimationFrame(rafId);
+  const cleanup = () => {
+    loopAlive = false;
+    if (st.rafId) {
+      cancelAnimationFrame(st.rafId);
+      st.rafId = null;
+    }
     document.removeEventListener("fullscreenchange", onFullscreenChange);
     window.removeEventListener("mousemove", onWinMove);
     window.removeEventListener("mouseup", onWinUp);
     window.removeEventListener("resize", resizeCanvas);
   };
+  parentElement.__gsCleanup = cleanup;
+  return cleanup;
 }
 """
 
