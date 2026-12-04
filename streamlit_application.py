@@ -1337,11 +1337,11 @@ def render_technique_gauges(gauges: list[dict], height: int = 248):
     components.html(full_html, height=height, scrolling=False)
 
 
-def render_hover_kpi_strip(items: list[dict], height: int = 152):
+def render_hover_kpi_strip(items: list[dict], height: int = 156):
     radius = 56.0
     arc_len = math.pi * radius
     col_tracks = " ".join(
-        f"minmax(0, {max(0.84, 0.64 + 0.042 * max(len(str(it['front_value'])), len(str(it['label'])) * 0.30)):.2f}fr)"
+        f"minmax(0, {max(0.84, 0.60 + 0.048 * max(len(str(it['front_value'])), len(str(it['label'])) * 0.30)):.2f}fr)"
         for it in items
     )
     cards_html = []
@@ -1405,8 +1405,8 @@ def render_hover_kpi_strip(items: list[dict], height: int = 152):
           border: 1.5px solid #CBD5E1;
           border-bottom: 4.5px solid #94A3B8;
           border-radius: 15px;
-          height: 130px;
-          padding: 12px 13px;
+          height: 134px;
+          padding: 13px 14px;
           box-shadow:
             inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
             0 10px 22px -6px rgba(15, 23, 42, 0.10),
@@ -1425,10 +1425,10 @@ def render_hover_kpi_strip(items: list[dict], height: int = 152):
         .kpi-glare {{
           position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.18s ease; z-index: 1;
         }}
-        .kpi-label {{ font-size: 12.5px; font-weight: 700; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; z-index: 3; transform: translateZ(14px); }}
-        .kpi-front {{ position: absolute; left: 13px; right: 13px; top: 44px; opacity: 1; transform: translateZ(18px); transition: opacity 0.2s ease, transform 0.2s ease; z-index: 2; }}
-        .kpi-value {{ font-size: 26px; font-weight: 800; color: #0F172A; letter-spacing: -0.025em; line-height: 1.15; white-space: nowrap; font-variant-numeric: tabular-nums; }}
-        .kpi-sub {{ font-size: 11.5px; font-weight: 500; color: #64748B; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+        .kpi-label {{ font-size: 13.5px; font-weight: 700; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; z-index: 3; transform: translateZ(14px); }}
+        .kpi-front {{ position: absolute; left: 14px; right: 14px; top: 43px; opacity: 1; transform: translateZ(18px); transition: opacity 0.2s ease, transform 0.2s ease; z-index: 2; }}
+        .kpi-value {{ font-size: 32px; font-weight: 800; color: #0F172A; letter-spacing: -0.025em; line-height: 1.12; white-space: nowrap; font-variant-numeric: tabular-nums; }}
+        .kpi-sub {{ font-size: 12.5px; font-weight: 500; color: #64748B; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
         .kpi-gauge {{
           position: absolute; inset: 26px 8px 4px 8px; display: flex; align-items: center; justify-content: center;
           opacity: 0; visibility: hidden; transform: scale(0.92) translateZ(20px); transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s ease; pointer-events: none; z-index: 2;
@@ -1445,14 +1445,23 @@ def render_hover_kpi_strip(items: list[dict], height: int = 152):
           const arcLen = {arc_len:.4f};
           function fitKpiValues() {{
             document.querySelectorAll(".kpi-card").forEach((card) => {{
+              const lblEl = card.querySelector(".kpi-label");
               const frontEl = card.querySelector(".kpi-front");
               const valEl = card.querySelector(".kpi-value");
               if (!frontEl || !valEl) return;
-              valEl.style.fontSize = "26px";
               const avail = frontEl.clientWidth - 2;
               if (avail < 60) return;
-              let fs = 26;
-              while (valEl.scrollWidth > avail && fs > 13) {{
+              if (lblEl) {{
+                lblEl.style.fontSize = "13.5px";
+                let lfs = 13.5;
+                while (lblEl.scrollWidth > avail && lfs > 10.5) {{
+                  lfs -= 0.5;
+                  lblEl.style.fontSize = lfs.toFixed(1) + "px";
+                }}
+              }}
+              valEl.style.fontSize = "32px";
+              let fs = 32;
+              while (valEl.scrollWidth > avail && fs > 14) {{
                 fs -= 0.5;
                 valEl.style.fontSize = fs.toFixed(1) + "px";
               }}
