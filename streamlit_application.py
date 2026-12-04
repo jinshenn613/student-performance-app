@@ -1340,6 +1340,10 @@ def render_technique_gauges(gauges: list[dict], height: int = 248):
 def render_hover_kpi_strip(items: list[dict], height: int = 152):
     radius = 56.0
     arc_len = math.pi * radius
+    col_tracks = " ".join(
+        f"minmax(0, {max(0.84, 0.70 + 0.035 * max(len(str(it['front_value'])), len(str(it['label'])) * 0.25)):.2f}fr)"
+        for it in items
+    )
     cards_html = []
     for idx, item in enumerate(items):
         label = html.escape(item["label"])
@@ -1393,7 +1397,7 @@ def render_hover_kpi_strip(items: list[dict], height: int = 152):
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap');
         * {{ box-sizing: border-box; margin: 0; padding: 0; }}
         body {{ background: transparent; font-family: 'Inter', sans-serif; padding: 6px 4px 12px 4px; overflow: hidden; }}
-        .kpi-grid {{ display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; perspective: 1100px; }}
+        .kpi-grid {{ display: grid; grid-template-columns: {col_tracks}; gap: 12px; perspective: 1100px; }}
         .kpi-card {{
           position: relative;
           transform-style: preserve-3d;
@@ -1402,7 +1406,7 @@ def render_hover_kpi_strip(items: list[dict], height: int = 152):
           border-bottom: 4.5px solid #94A3B8;
           border-radius: 15px;
           height: 130px;
-          padding: 12px 16px;
+          padding: 12px 13px;
           box-shadow:
             inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
             0 10px 22px -6px rgba(15, 23, 42, 0.10),
@@ -1421,10 +1425,10 @@ def render_hover_kpi_strip(items: list[dict], height: int = 152):
         .kpi-glare {{
           position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.18s ease; z-index: 1;
         }}
-        .kpi-label {{ font-size: 12.5px; font-weight: 700; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; z-index: 3; transform: translateZ(14px); }}
-        .kpi-front {{ position: absolute; left: 16px; right: 16px; top: 44px; opacity: 1; transform: translateZ(18px); transition: opacity 0.2s ease, transform 0.2s ease; z-index: 2; }}
-        .kpi-value {{ font-size: 28px; font-weight: 800; color: #0F172A; letter-spacing: -0.02em; line-height: 1.15; white-space: nowrap; }}
-        .kpi-sub {{ font-size: 11.5px; font-weight: 500; color: #64748B; margin-top: 6px; }}
+        .kpi-label {{ font-size: 12px; font-weight: 700; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; z-index: 3; transform: translateZ(14px); }}
+        .kpi-front {{ position: absolute; left: 13px; right: 13px; top: 44px; opacity: 1; transform: translateZ(18px); transition: opacity 0.2s ease, transform 0.2s ease; z-index: 2; }}
+        .kpi-value {{ font-size: clamp(16px, 2.0vw, 25px); font-weight: 800; color: #0F172A; letter-spacing: -0.02em; line-height: 1.15; white-space: nowrap; }}
+        .kpi-sub {{ font-size: 11px; font-weight: 500; color: #64748B; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
         .kpi-gauge {{
           position: absolute; inset: 26px 8px 4px 8px; display: flex; align-items: center; justify-content: center;
           opacity: 0; visibility: hidden; transform: scale(0.92) translateZ(20px); transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s ease; pointer-events: none; z-index: 2;
@@ -1439,6 +1443,26 @@ def render_hover_kpi_strip(items: list[dict], height: int = 152):
       <script>
         (function() {{
           const arcLen = {arc_len:.4f};
+          function fitKpiValues() {{
+            document.querySelectorAll(".kpi-card").forEach((card) => {{
+              const frontEl = card.querySelector(".kpi-front");
+              const valEl = card.querySelector(".kpi-value");
+              if (!frontEl || !valEl) return;
+              valEl.style.fontSize = "";
+              const avail = frontEl.clientWidth - 2;
+              if (avail <= 0) return;
+              let fs = parseFloat(window.getComputedStyle(valEl).fontSize) || 24;
+              while (valEl.scrollWidth > avail && fs > 11.5) {{
+                fs -= 0.5;
+                valEl.style.fontSize = fs.toFixed(1) + "px";
+              }}
+            }});
+          }}
+          fitKpiValues();
+          window.addEventListener("resize", fitKpiValues);
+          if (document.fonts && document.fonts.ready) {{
+            document.fonts.ready.then(fitKpiValues);
+          }}
           document.querySelectorAll(".kpi-card").forEach((card) => {{
             const glare = card.querySelector(".kpi-glare");
             card.addEventListener("mousemove", (e) => {{
