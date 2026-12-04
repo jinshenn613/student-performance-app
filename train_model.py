@@ -12,14 +12,16 @@ from sklearn.pipeline import Pipeline
 from sklearn.linear_model import LinearRegression
 from sklearn.neighbors import KNeighborsRegressor
 from sklearn.svm import SVR
-from sklearn.cluster import KMeans
+from sklearn.naive_bayes import GaussianNB
 
 from sklearn.dummy import DummyRegressor
 from sklearn.metrics import (
+    accuracy_score,
+    confusion_matrix,
+    f1_score,
     mean_absolute_error,
     mean_squared_error,
     r2_score,
-    silhouette_score,
 )
 
 
@@ -44,7 +46,7 @@ def calc_directional_accuracy(y_true, y_pred, ref_mean: float) -> float:
 BASE_DIR = Path(__file__).resolve().parent
 MODELS_DIR = BASE_DIR / "models"
 RESULTS_DIR = BASE_DIR / "Results"
-DATASET_PATH = BASE_DIR / "Dataset" / "student-por.csv"
+DATASET_PATH = BASE_DIR / "dataset" / "student-por.csv"
 
 MODELS_DIR.mkdir(exist_ok=True)
 RESULTS_DIR.mkdir(exist_ok=True)
@@ -214,52 +216,129 @@ joblib.dump(best_model, MODELS_DIR / "student_model.joblib")
 print("\nBest regression model saved successfully!")
 
 
-# 13. K-Means Clustering (student characteristics only; G3 excluded)
-print("\n========== K-MEANS CLUSTERING ==========")
+# 13. Bayes Classification (Gaussian Naive Bayes across G1, G2, G3 & Overall Tier)
+print("\n========== BAYES CLASSIFICATION (GAUSSIAN NAIVE BAYES) ==========")
 
-clustering_preprocessor = create_preprocessor()
-X_cluster = clustering_preprocessor.fit_transform(X)
-
-kmeans = KMeans(n_clusters=3, random_state=42, n_init=10)
-cluster_labels = kmeans.fit_predict(X_cluster)
-sil_score = float(silhouette_score(X_cluster, cluster_labels))
-
-print("K-Means Silhouette Score:", round(sil_score, 3))
+GRADE_TARGETS = ["G1", "G2", "G3"]
+TIER_ORDER = ["High-Performing Group", "Moderate Group", "At-Risk / Support Group"]
 
 
-# 14. Add cluster labels and compute summary
-cluster_results = df.copy()
-cluster_results["Cluster"] = cluster_labels
-
-cluster_summary = cluster_results.groupby("Cluster").agg(
-    Student_Count=("G3", "count"),
-    Average_Final_Grade=("G3", "mean"),
-    Average_Absences=("absences", "mean"),
-    Average_Study_Time=("studytime", "mean"),
-).reset_index()
-
-print("\nCluster Summary:")
-print(cluster_summary.round(2))
+def grade_to_tier(score: float) -> str:
+    if score < 10.0:
+        return "At-Risk / Support Group"
+    if score < 13.0:
+        return "Moderate Group"
+    return "High-Performing Group"
 
 
-# 15. Save clustering results and model
-cluster_results.to_csv(RESULTS_DIR / "student_clusters.csv", index=False)
-cluster_summary.to_csv(RESULTS_DIR / "clustering_summary.csv", index=False)
+Y_all_grades = df[GRADE_TARGETS]
+Y_train_all, Y_test_all = Y_all_grades.loc[X_train.index], Y_all_grades.loc[X_test.index]
+
+bayes_by_target = {}
+bayes_term_rows = []
+for target_col in GRADE_TARGETS:
+    y_tr_cls = Y_train_all[target_col].map(grade_to_tier)
+    y_te_cls = Y_test_all[target_col].map(grade_to_tier)
+    nb_pipe = Pipeline([
+        ("preprocessor", create_preprocessor()),
+        ("classifier", GaussianNB(var_smoothing=0.05)),
+    ])
+    nb_pipe.fit(X_train, y_tr_cls)
+    pred_cls_te = nb_pipe.predict(X_test)
+    probs_te = nb_pipe.predict_proba(X_test)
+    cls_names = list(nb_pipe.classes_)
+    cls_means = Y_train_all[target_col].groupby(y_tr_cls).mean().to_dict()
+    mean_vec = np.array([cls_means.get(c, float(Y_train_all[target_col].mean())) for c in cls_names], dtype=float)
+    nb_exp_te = np.clip(probs_te @ mean_vec, 0.0, 20.0)
+
+    acc_t = float(accuracy_score(y_te_cls, pred_cls_te) * 100.0)
+    f1_t = float(f1_score(y_te_cls, pred_cls_te, average="weighted"))
+    mae_t = float(mean_absolute_error(Y_test_all[target_col], nb_exp_te))
+    rmse_t = float(np.sqrt(mean_squared_error(Y_test_all[target_col], nb_exp_te)))
+    r2_t = float(r2_score(Y_test_all[target_col], nb_exp_te))
+    bayes_by_target[target_col] = nb_pipe
+    bayes_term_rows.append({
+        "Target": target_col,
+        "Accuracy (%)": round(acc_t, 2),
+        "Weighted F1": round(f1_t, 2),
+        "Expected-Grade MAE": round(mae_t, 2),
+        "Expected-Grade RMSE": round(rmse_t, 2),
+        "Expected-Grade R2": round(r2_t, 2),
+    })
+
+overall_tr_tier = Y_train_all.mean(axis=1).map(grade_to_tier)
+overall_te_tier = Y_test_all.mean(axis=1).map(grade_to_tier)
+bayes_overall_pipe = Pipeline([
+    ("preprocessor", create_preprocessor()),
+    ("classifier", GaussianNB(var_smoothing=0.05)),
+])
+bayes_overall_pipe.fit(X_train, overall_tr_tier)
+overall_pred_te = bayes_overall_pipe.predict(X_test)
+bayes_acc = float(accuracy_score(overall_te_tier, overall_pred_te) * 100.0)
+bayes_f1 = float(f1_score(overall_te_tier, overall_pred_te, average="weighted"))
+
+print(f"Overall Hold-Out Tier Accuracy: {bayes_acc:.2f}% | Weighted F1: {bayes_f1:.2f}")
+
+cm_mat = confusion_matrix(overall_te_tier, overall_pred_te, labels=TIER_ORDER)
+cm_rows = []
+for r_i, act_t in enumerate(TIER_ORDER):
+    row_tot = max(int(cm_mat[r_i].sum()), 1)
+    for c_i, pred_t in enumerate(TIER_ORDER):
+        cnt = int(cm_mat[r_i, c_i])
+        cm_rows.append({
+            "Actual Tier": act_t,
+            "Predicted Tier": pred_t,
+            "Count": cnt,
+            "Row Share (%)": round((cnt / row_tot) * 100.0, 2),
+        })
+bayes_cm_df = pd.DataFrame(cm_rows)
+
+# 14. Predict Bayes tiers across cohort and compute predicted-tier grade summary
+bayes_results = df.copy()
+bayes_results["Actual_Tier"] = bayes_results[GRADE_TARGETS].mean(axis=1).map(grade_to_tier)
+bayes_results["Predicted_Tier"] = bayes_overall_pipe.predict(X)
+
+bayes_summary = (
+    bayes_results.groupby("Predicted_Tier")
+    .agg(
+        Student_Count=("G3", "count"),
+        Average_G1=("G1", "mean"),
+        Average_G2=("G2", "mean"),
+        Average_G3=("G3", "mean"),
+        Average_Absences=("absences", "mean"),
+        Average_Study_Time=("studytime", "mean"),
+    )
+    .reindex(TIER_ORDER)
+    .reset_index()
+    .rename(columns={"Predicted_Tier": "Tier"})
+)
+bayes_summary["Average_Overall_Grade"] = bayes_summary[["Average_G1", "Average_G2", "Average_G3"]].mean(axis=1)
+
+print("\nBayes Classification Metrics by Target:")
+print(pd.DataFrame(bayes_term_rows))
+print("\nBayes Predicted-Tier Summary:")
+print(bayes_summary.round(2))
+
+# 15. Save Bayes Classification results and model
+bayes_results.to_csv(RESULTS_DIR / "student_bayes.csv", index=False)
+bayes_summary.to_csv(RESULTS_DIR / "bayes_summary.csv", index=False)
+bayes_cm_df.to_csv(RESULTS_DIR / "bayes_confusion_matrix.csv", index=False)
+pd.DataFrame(bayes_term_rows).to_csv(RESULTS_DIR / "bayes_metrics.csv", index=False)
 
 joblib.dump(
     {
-        "preprocessor": clustering_preprocessor,
-        "model": kmeans,
+        "overall_pipeline": bayes_overall_pipe,
+        "by_target": bayes_by_target,
+        "tiers": TIER_ORDER,
     },
-    MODELS_DIR / "student_clustering.joblib",
+    MODELS_DIR / "student_bayes.joblib",
 )
-
 
 # 16. Final summary
 print("\n========== TRAINING COMPLETED ==========")
 print("1. Linear Regression")
 print("2. K-Nearest Neighbour (KNN)")
 print("3. Support Vector Machine (SVM)")
-print("4. Clustering (K-Means, k=3)")
+print("4. Bayes Classification (Gaussian Naive Bayes)")
 print("\nBest Regression Model:", best_model_name)
 print("Saved to:", MODELS_DIR, "and", RESULTS_DIR)

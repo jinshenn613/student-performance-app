@@ -1,0 +1,10 @@
+Actual Tier,Predicted Tier,Count,Row Share (%)
+High-Performing Group,High-Performing Group,39,79.59
+High-Performing Group,Moderate Group,8,16.33
+High-Performing Group,At-Risk / Support Group,2,4.08
+Moderate Group,High-Performing Group,31,55.36
+Moderate Group,Moderate Group,17,30.36
+Moderate Group,At-Risk / Support Group,8,14.29
+At-Risk / Support Group,High-Performing Group,8,32.0
+At-Risk / Support Group,Moderate Group,4,16.0
+At-Risk / Support Group,At-Risk / Support Group,13,52.0
