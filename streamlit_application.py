@@ -1427,7 +1427,7 @@ def render_hover_kpi_strip(items: list[dict], height: int = 156):
         }}
         .kpi-label {{ font-size: 13.5px; font-weight: 700; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; z-index: 3; transform: translateZ(14px); }}
         .kpi-front {{ position: absolute; left: 14px; right: 14px; top: 43px; opacity: 1; transform: translateZ(18px); transition: opacity 0.2s ease, transform 0.2s ease; z-index: 2; }}
-        .kpi-value {{ font-size: 32px; font-weight: 800; color: #0F172A; letter-spacing: -0.025em; line-height: 1.12; white-space: nowrap; font-variant-numeric: tabular-nums; }}
+        .kpi-value {{ display: inline-block; font-size: 32px; font-weight: 800; color: #0F172A; letter-spacing: -0.025em; line-height: 1.12; white-space: nowrap; font-variant-numeric: tabular-nums; }}
         .kpi-sub {{ font-size: 12.5px; font-weight: 500; color: #64748B; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
         .kpi-gauge {{
           position: absolute; inset: 26px 8px 4px 8px; display: flex; align-items: center; justify-content: center;
@@ -1449,19 +1449,21 @@ def render_hover_kpi_strip(items: list[dict], height: int = 156):
               const frontEl = card.querySelector(".kpi-front");
               const valEl = card.querySelector(".kpi-value");
               if (!frontEl || !valEl) return;
-              const avail = frontEl.clientWidth - 2;
+              const avail = frontEl.clientWidth;
               if (avail < 60) return;
               if (lblEl) {{
+                lblEl.style.display = "inline-block";
                 lblEl.style.fontSize = "13.5px";
                 let lfs = 13.5;
-                while (lblEl.scrollWidth > avail && lfs > 10.5) {{
+                while (lblEl.offsetWidth > avail && lfs > 10.5) {{
                   lfs -= 0.5;
                   lblEl.style.fontSize = lfs.toFixed(1) + "px";
                 }}
+                lblEl.style.display = "";
               }}
               valEl.style.fontSize = "32px";
               let fs = 32;
-              while (valEl.scrollWidth > avail && fs > 14) {{
+              while (valEl.offsetWidth > avail && fs > 15) {{
                 fs -= 0.5;
                 valEl.style.fontSize = fs.toFixed(1) + "px";
               }}
