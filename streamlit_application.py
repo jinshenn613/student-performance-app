@@ -1765,15 +1765,15 @@ _SIM_3D_HTML = """
       <span class="ctrl-state" id="ctrlState">IDLE</span>
     </div>
     <div class="pad-row">
-      <button type="button" class="pad-btn" data-dir="up" data-key="KeyW" title="Walk Forward (W / Up)"><b>W</b><span>▲</span></button>
+      <button type="button" class="pad-btn" data-dir="up" data-key="KeyW" title="Move Infront / Forward (W / Up)"><b>W</b><span>▲</span></button>
     </div>
     <div class="pad-row">
-      <button type="button" class="pad-btn" data-dir="left" data-key="KeyA" title="Walk Left (A / Left)"><b>A</b><span>◀</span></button>
+      <button type="button" class="pad-btn" data-dir="left" data-key="KeyA" title="Move Left (A / Left)"><b>A</b><span>◀</span></button>
       <button type="button" class="pad-btn jump-btn" data-dir="jump" data-key="Space" title="Jump (Space)"><b>␣</b><span>JUMP</span></button>
-      <button type="button" class="pad-btn" data-dir="right" data-key="KeyD" title="Walk Right (D / Right)"><b>D</b><span>▶</span></button>
+      <button type="button" class="pad-btn" data-dir="right" data-key="KeyD" title="Move Right (D / Right)"><b>D</b><span>▶</span></button>
     </div>
     <div class="pad-row">
-      <button type="button" class="pad-btn" data-dir="down" data-key="KeyS" title="Walk Back (S / Down)"><b>S</b><span>▼</span></button>
+      <button type="button" class="pad-btn" data-dir="down" data-key="KeyS" title="Move Back / Into Scene (S / Down)"><b>S</b><span>▼</span></button>
     </div>
     <div class="pad-hint">WASD / Click Grass to Walk · Space Jump</div>
   </div>
@@ -2774,13 +2774,13 @@ export default function(component) {
     st.dispG2 += (Number(S.g2) - st.dispG2) * Math.min(1, 0.14 * sp);
     st.dispG3 += (Number(S.g3) - st.dispG3) * Math.min(1, 0.14 * sp);
 
-    // Keyboard + HUD D-pad movement
+    // Camera-aligned Keyboard + HUD D-pad movement (W/Up moves infront/foreground; S/Down moves backward into scene)
     let mvX = 0, mvZ = 0;
     const cy = Math.cos(st.yaw), sy = Math.sin(st.yaw);
-    if (st.keysHeld["KeyW"] || st.keysHeld["ArrowUp"] || st.keysHeld["pad_up"])       { mvX += sy; mvZ -= cy; }
-    if (st.keysHeld["KeyS"] || st.keysHeld["ArrowDown"] || st.keysHeld["pad_down"])   { mvX -= sy; mvZ += cy; }
-    if (st.keysHeld["KeyA"] || st.keysHeld["ArrowLeft"] || st.keysHeld["pad_left"])   { mvX -= cy; mvZ -= sy; }
-    if (st.keysHeld["KeyD"] || st.keysHeld["ArrowRight"] || st.keysHeld["pad_right"]) { mvX += cy; mvZ += sy; }
+    if (st.keysHeld["KeyW"] || st.keysHeld["ArrowUp"] || st.keysHeld["pad_up"])       { mvX += sy; mvZ += cy; }
+    if (st.keysHeld["KeyS"] || st.keysHeld["ArrowDown"] || st.keysHeld["pad_down"])   { mvX -= sy; mvZ -= cy; }
+    if (st.keysHeld["KeyA"] || st.keysHeld["ArrowLeft"] || st.keysHeld["pad_left"])   { mvX -= cy; mvZ += sy; }
+    if (st.keysHeld["KeyD"] || st.keysHeld["ArrowRight"] || st.keysHeld["pad_right"]) { mvX += cy; mvZ -= sy; }
 
     let isMoving = false;
     const moveSpeed = 2.4 * sp;
