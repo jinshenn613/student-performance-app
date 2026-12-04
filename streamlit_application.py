@@ -2797,7 +2797,7 @@ export default function(component) {
     if (st.keysHeld["KeyD"] || st.keysHeld["ArrowRight"] || st.keysHeld["pad_right"]) { mvX += cy; mvZ -= sy; }
 
     let isMoving = false;
-    const moveSpeed = 1.0 * dtScale;
+    const moveSpeed = 1.6 * dtScale;
     if (Math.hypot(mvX, mvZ) > 0.01) {
       st.targetX = null; st.targetZ = null;
       const n = Math.hypot(mvX, mvZ);
@@ -2823,7 +2823,7 @@ export default function(component) {
     }
 
     if (isMoving) {
-      st.walkCycle += 0.16 * sp;
+      st.walkCycle += 0.21 * sp;
     } else {
       st.walkCycle *= Math.pow(0.78, sp);
     }
