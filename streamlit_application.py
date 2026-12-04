@@ -2269,12 +2269,14 @@ export default function(component) {
       lastCW: 0,
       lastCH: 0,
       rafId: null,
+      loopToken: 0,
       lastFrameTs: 0,
     };
   }
   const st = parentElement.__gsState;
   st.animSpeed = 1.0;
-  st.lastFrameTs = 0;
+  st.loopToken = (st.loopToken || 0) + 1;
+  const myLoopToken = st.loopToken;
   const vp = parentElement.querySelector("#vp3d");
   const mcMinBar = parentElement.querySelector("#mcMinBar");
   const mcMinStatus = parentElement.querySelector("#mcMinStatus");
@@ -2873,11 +2875,12 @@ export default function(component) {
   }
 
   function drawScene(now) {
-    if (!loopAlive) return;
+    if (!loopAlive || st.loopToken !== myLoopToken) return;
     const ts = typeof now === "number" ? now : performance.now();
-    const dtScale = st.lastFrameTs ? Math.min(2.5, Math.max(0.2, (ts - st.lastFrameTs) / 16.6667)) : 1.0;
+    const rawDt = st.lastFrameTs ? Math.max(0, ts - st.lastFrameTs) : 16.6667;
+    const dtScale = Math.min(2.5, rawDt / 16.6667);
     st.lastFrameTs = ts;
-    if (st.animPlaying) stepSimulation(dtScale);
+    if (st.animPlaying && dtScale > 0) stepSimulation(dtScale);
 
     const W = Math.max(vp.clientWidth, 320), H = Math.max(vp.clientHeight, 380);
     if (Math.abs(W - st.lastCW) > 1 || Math.abs(H - st.lastCH) > 1) {
@@ -3117,7 +3120,7 @@ export default function(component) {
       tip.style.display = "none";
     }
 
-    if (loopAlive) {
+    if (loopAlive && st.loopToken === myLoopToken) {
       st.rafId = requestAnimationFrame(drawScene);
     }
   }
